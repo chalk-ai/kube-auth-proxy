@@ -1,0 +1,32 @@
+# Example downscoping policy.
+#
+# Rule semantics:
+#   - Default is ALLOW.  Each `deny` entry blocks requests whose verb AND
+#     resource AND apiGroup AND (if listed) subresource AND (if listed)
+#     namespace all match.
+#   - Field omitted or "*"  = matches anything.
+#   - apiGroup ""           = the core group (pods, services, configmaps, ...).
+#   - verb is the Kubernetes verb (get, list, watch, create, update, patch,
+#     delete, deletecollection), not the HTTP method.
+#   - HTTP-upgrade requests (SPDY exec/attach/portforward, websockets) are
+#     ALWAYS blocked regardless of these rules.
+
+listen: "127.0.0.1:8443"
+
+deny:
+  - note: "no destructive or in-place mutations on anything"
+    verbs: ["delete", "deletecollection", "patch", "update"]
+    resources: ["*"]
+    apiGroups: ["*"]
+
+  - note: "no exec/attach/portforward even if upgrade detection somehow misses"
+    verbs: ["create", "get"]
+    resources: ["pods"]
+    apiGroups: [""]
+    subresources: ["exec", "attach", "portforward"]
+
+  - note: "no creating things in kube-system"
+    verbs: ["create"]
+    resources: ["*"]
+    apiGroups: ["*"]
+    namespaces: ["kube-system"]
